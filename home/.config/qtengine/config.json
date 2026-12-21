@@ -1,0 +1,22 @@
+{
+  "theme": {
+    "colorScheme": "~/.local/state/omarchy/current/theme/qtengine.colors",
+    "iconTheme": "Adwaita",
+    "style": "Fusion",
+    "quickStyle": "Fusion",
+    "font": {
+      "family": "Adwaita Sans",
+      "size": 11,
+      "weight": 700
+    },
+    "fontFixed": {
+      "family": "monospace",
+      "size": 11,
+      "weight": 700
+    }
+  },
+  "misc": {
+    "singleClickActivate": false,
+    "dialogTheme": "xdgdesktopportal"
+  }
+}
