@@ -11,7 +11,7 @@ glassy:close()
 
 -- Opacité des fenêtres : active, puis inactives (1.0 = opaque, 0 = invisible).
 -- Omarchy met 0.75 aux deux.
-o.window(".*", { opacity = "0.9 0.7" })
+o.window(".*", { opacity = "0.8 0.8" })
 
 -- Flou de ce qu'on voit à travers. Un seul flou dans Hyprland : il vaut aussi
 -- pour la barre, les menus et les notifications. Sans accélération graphique,

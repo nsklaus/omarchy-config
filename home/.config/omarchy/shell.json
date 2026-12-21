@@ -10,11 +10,7 @@
           "verticalFormat": "HH\n—\nmm"
         }
       ],
-      "centerBegin": [
-        {
-          "id": "omarchy.indicators"
-        }
-      ],
+      "centerBegin": [],
       "centerEnd": [
         {
           "id": "omarchy.weather"
@@ -26,6 +22,10 @@
       "left": [
         {
           "id": "io.github.nsklaus.switcher"
+        },
+        {
+          "id": "omarchy.spacer",
+          "size": 20
         },
         {
           "id": "omarchy.workspaces"

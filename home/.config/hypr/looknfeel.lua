@@ -76,6 +76,15 @@ hl.config({
 --   },
 -- })
 
+hl.config({
+  general = {
+    border_size = 4,
+    col = {
+      active_border = "rgba(007affff)",      -- fenêtre sélectionnée
+      -- inactive_border = "rgba(8e8e93aa)", -- les autres fenêtres
+    },
+  },
+})
 
 -- Omaview s'ouvre comme une fenêtre normale, pas flottante.
 o.window("omaview", { float = false })

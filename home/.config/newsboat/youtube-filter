@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Filtre newsboat pour les flux YouTube : lit le flux sur l'entrée standard et le
+réécrit sans les shorts ni les vidéos annoncées mais pas encore disponibles.
+Dans urls : filter:ytf:https://www.youtube.com/feeds/... (ytf : lien dans ~/.local/bin)"""
+
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from urllib.request import Request, urlopen
+
+# Une vidéo annoncée a 0 vue, parfois quelques-unes. À partir de ce nombre, elle est
+# considérée comme disponible. Entre les deux, sa page tranche : YouTube bloque si on en
+# ouvre trop.
+VIEWS_AVAILABLE = 100
+
+
+def is_upcoming(url):
+    # Le cookie évite la page de consentement de YouTube.
+    request = Request(url, headers={"User-Agent": "Mozilla/5.0", "Cookie": "SOCS=CAI"})
+    try:
+        with urlopen(request, timeout=10) as page:
+            return b'"isUpcoming":true' in page.read()
+    except OSError:
+        return False  # dans le doute, on garde la vidéo
+
+
+def is_unwanted(entry):
+    link = re.search(r'<link rel="alternate" href="([^"]+)"', entry)
+    if not link:
+        return False
+    if "/shorts/" in link[1]:
+        return True
+    views = re.search(r'<media:statistics views="(\d+)"', entry)
+    if views and int(views[1]) == 0:
+        return True
+    if views and int(views[1]) >= VIEWS_AVAILABLE:
+        return False
+    return is_upcoming(link[1])
+
+
+feed = sys.stdin.buffer.read().decode("utf-8", "surrogateescape")
+entries = re.findall(r"\s*<entry>.*?</entry>", feed, re.S)
+with ThreadPoolExecutor(4) as pool:
+    for entry, unwanted in zip(entries, pool.map(is_unwanted, entries)):
+        if unwanted:
+            feed = feed.replace(entry, "", 1)
+sys.stdout.buffer.write(feed.encode("utf-8", "surrogateescape"))

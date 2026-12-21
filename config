@@ -13,7 +13,8 @@
 #   config remove <chemin>  ne le suit plus, sans toucher à l'original
 #
 # Seuls les fichiers présents dans home/ sont suivis, plus le thème, la
-# transparence et le fond d'écran, notés dans apparence.
+# transparence et le fond d'écran, notés dans apparence. themes garde l'adresse des
+# thèmes additionnels utilisés.
 
 set -euo pipefail
 shopt -s nullglob dotglob
@@ -79,6 +80,7 @@ add() {
   while read -r file; do
     mkdir -p "home/$(dirname "$file")"
     clean "$file" >"home/$file"
+    if [[ $(head -c 2 "home/$file" | tr -d '\0') == '#!' ]]; then chmod +x "home/$file"; fi
     echo "Suivi : ~/$file"
   done < <(cd ~ && find "$target" -name .git -prune -o -type f -print | sort)
 }
@@ -91,26 +93,29 @@ remove() {
 }
 
 save() {
-  local file background old
+  local file background theme url
   while read -r file; do
     if [[ -f ~/$file ]]; then clean "$file" >"home/$file"; else echo "Absent ici, non mis à jour : ~/$file"; fi
   done < <(files)
 
   # Un fond d'écran fourni par le thème vient avec lui : seule une image de
-  # ~/Pictures est copiée, à la place de la précédente.
+  # ~/Pictures est copiée, et s'ajoute aux précédentes.
   background=$(readlink ~/.local/state/omarchy/current/background || true)
   if [[ $background == ~/Pictures/* ]]; then background=${background#~/}; else background=; fi
-  old=$(sed -n 's/^fond=//p' apparence 2>/dev/null || true)
-  if [[ -n $old && $old != "$background" ]]; then rm -f "home/$old"; fi
   if [[ -n $background ]]; then install -Dm644 ~/"$background" "home/$background"; fi
   printf 'theme=%s\ntransparence=%s\nfond=%s\n' \
     "$(omarchy theme current)" "$(omarchy hyprland window transparency)" "$background" >apparence
+
+  # Un thème additionnel s'ajoute aussi aux précédents, par son adresse.
+  theme=$(<~/.local/state/omarchy/current/theme.name)
+  url=$(git -C ~/.config/omarchy/themes/"$theme" remote get-url origin 2>/dev/null || true)
+  if [[ -n $url ]] && ! grep -qsxF "$theme $url" themes; then echo "$theme $url" >>themes; fi
 }
 
 # Copie home/ dans le dossier personnel et applique l'apparence. Les fichiers
 # remplacés sont gardés, et ce que Flea a écrit dans bindings.lua aussi.
 apply() {
-  local file flea backup theme transparence fond
+  local file flea mode backup name url theme transparence fond
   backup=~/omarchy-config-backup/$(date +%Y%m%d-%H%M%S)
 
   while read -r file; do
@@ -120,15 +125,23 @@ apply() {
       install -Dm644 ~/"$file" "$backup/$file"
       if [[ $file == */bindings.lua ]]; then flea=$(sed -n "${FLEA}p" ~/"$file"); fi
     fi
-    install -Dm644 "home/$file" ~/"$file"
+    if [[ -x home/$file ]]; then mode=755; else mode=644; fi
+    install -Dm"$mode" "home/$file" ~/"$file"
     if [[ -n $flea ]]; then printf '\n%s\n' "$flea" >>~/"$file"; fi
     echo "Mis en place : ~/$file"
   done < <(files)
 
+  while read -r name url; do
+    if [[ -d ~/.config/omarchy/themes/$name ]]; then continue; fi
+    omarchy theme install "$url" </dev/null || echo "Thème non installé : $url" >&2
+  done <themes
+
   theme=$(sed -n 's/^theme=//p' apparence)
   transparence=$(sed -n 's/^transparence=//p' apparence)
   fond=$(sed -n 's/^fond=//p' apparence)
-  if [[ $(omarchy theme current) != "$theme" ]]; then omarchy theme set "$theme"; fi
+  if [[ $(omarchy theme current) != "$theme" ]]; then
+    omarchy theme set "$theme" || echo "Thème non appliqué : $theme" >&2
+  fi
   if [[ -n $fond ]]; then omarchy theme bg set ~/"$fond"; fi
   omarchy hyprland window transparency "$transparence"
   hyprctl reload
@@ -145,7 +158,7 @@ push() {
   fi
 
   save
-  git add -A home apparence
+  git add -A
   if ! git diff --cached --quiet; then
     git --no-pager diff --cached --stat
     git --no-pager diff --cached
@@ -167,7 +180,7 @@ push() {
 pull() {
   # Une copie faite par save mais pas envoyée bloquerait git : elle est refaite à
   # chaque fois, et apply garde les réglages d'ici qu'il remplace.
-  git checkout -q -- home apparence
+  git checkout -q -- home apparence themes
   git pull -q --ff-only
   apply
 }
@@ -192,6 +205,10 @@ install_all() {
 
   # Pas de navigateur préchargé en arrière-plan.
   systemctl --user mask omarchy-browser-prewarm.service
+
+  # Le nom court du filtre YouTube, utilisé dans les adresses de newsboat.
+  mkdir -p ~/.local/bin
+  ln -sfn ../../.config/newsboat/youtube-filter ~/.local/bin/ytf
 
   apply
 }

@@ -85,3 +85,43 @@ if plugin_file then
   plugin_file:close()
   hl.plugin.load(touchpad_zoom)
 end
+
+-- Retailler la fenêtre : Super + Alt + flèches, touche maintenue pour continuer.
+-- Remplace les groupes de fenêtres (onglets), dont tous les raccourcis sont retirés.
+for _, keys in ipairs({
+  "SUPER + G",
+  "SUPER + ALT + G",
+  "SUPER + ALT + TAB",
+  "SUPER + ALT + SHIFT + TAB",
+  "SUPER + CTRL + LEFT",
+  "SUPER + CTRL + RIGHT",
+  "SUPER + ALT + mouse_down",
+  "SUPER + ALT + mouse_up",
+}) do
+  hl.unbind(keys)
+end
+for code = 10, 14 do -- touches 1 à 5
+  hl.unbind("SUPER + ALT + code:" .. code)
+end
+
+-- Remplace aussi les raccourcis d'Omarchy pour retailler, sur les touches ) et =.
+-- L'ordre des touches doit être le même que chez Omarchy.
+for _, modifiers in ipairs({
+  "SUPER", "SUPER + SHIFT",
+  "SUPER + ALT", "SUPER + SHIFT + ALT",
+  "SUPER + CTRL", "SUPER + CTRL + SHIFT",
+}) do
+  hl.unbind(modifiers .. " + code:20")
+  hl.unbind(modifiers .. " + code:21")
+end
+
+-- Pas en pixels.
+local resize_step = 50
+local function bind_resize(key, description, x, y)
+  local resize = hl.dsp.window.resize({ x = x * resize_step, y = y * resize_step, relative = true })
+  o.rebind("SUPER + ALT + " .. key, description, resize, { repeating = true })
+end
+bind_resize("LEFT", "Resize window left", -1, 0)
+bind_resize("RIGHT", "Resize window right", 1, 0)
+bind_resize("UP", "Resize window up", 0, -1)
+bind_resize("DOWN", "Resize window down", 0, 1)
