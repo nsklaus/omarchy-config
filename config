@@ -1,29 +1,28 @@
 #!/bin/bash
-# Sauve et remet en place la configuration du bureau Omarchy.
+# Saves and restores an Omarchy desktop configuration.
 #
-#   config install          met tout en place sur un Omarchy qui vient d'être installé
-#   config push [message]   copie les réglages de cette machine dans le dépôt, montre ce
-#                           qui a changé et, après accord, l'envoie sur GitHub
-#   config pull             récupère la version de GitHub et la met en place ici
-#   config save             copie seulement, sans rien envoyer
-#   config list             montre les fichiers suivis et ceux qui ont changé ici
-#   config check [chemin]   montre ce qui n'est pas suivi dans un dossier, ou dans tous
-#                           les dossiers suivis
-#   config add <chemin>     suit un fichier, ou tous ceux d'un dossier
-#   config remove <chemin>  ne le suit plus, sans toucher à l'original
+#   config install          sets everything up on a freshly installed Omarchy
+#   config push [message]   copies this machine's settings into the repo, shows what
+#                           changed and, once you agree, sends it to GitHub
+#   config pull             gets the version on GitHub and puts it in place here
+#   config save             only copies, sends nothing
+#   config list             shows the tracked files and which ones changed here
+#   config check [path]     shows what isn't tracked in a folder, or in every tracked
+#                           folder
+#   config add <path>       tracks a file, or every file in a folder
+#   config remove <path>    stops tracking it, leaving the original alone
 #
-# Seuls les fichiers présents dans home/ sont suivis, plus le thème, la
-# transparence et le fond d'écran, notés dans apparence. themes garde l'adresse des
-# thèmes additionnels utilisés.
+# Only the files in home/ are tracked, plus the theme, transparency and wallpaper noted
+# in appearance. themes keeps the addresses of the extra themes that were used.
 
 set -euo pipefail
 shopt -s nullglob dotglob
 
-# Le chemin donné, relatif au dossier personnel. Lu avant de changer de dossier.
+# The given path, relative to the home folder. Read before changing folder.
 target=
 if [[ ${1:-} == add || ${1:-} == remove || ( ${1:-} == check && -n ${2:-} ) ]]; then
-  target=$(realpath -ms -- "${2:?chemin manquant}")
-  if [[ $target != ~/?* ]]; then echo "Hors du dossier personnel : $target" >&2; exit 1; fi
+  target=$(realpath -ms -- "${2:?missing path}")
+  if [[ $target != ~/?* ]]; then echo "Outside the home folder: $target" >&2; exit 1; fi
   target=${target#~/}
 fi
 cd "$(dirname "$(readlink -f "$0")")"
@@ -32,8 +31,8 @@ FLEA='/^-- flea --.*: begin/,/^-- flea --.*: end/'
 
 files() { (cd home && find . -type f -printf '%P\n' | sort); }
 
-# Le contenu d'un fichier, sans ce qui dépend des programmes installés ou ce
-# qu'Omarchy y ajoute lui-même.
+# A file's content, without what depends on the installed programs or what Omarchy
+# adds to it.
 clean() {
   case $1 in
     */bindings.lua) printf '%s\n' "$(sed "${FLEA}d" ~/"$1" | cat -s)" ;;
@@ -43,12 +42,12 @@ clean() {
   esac
 }
 
-# Les fichiers d'origine d'Omarchy et les copies .bak ne sont pas signalés.
+# Omarchy's original files and .bak copies are not reported.
 check() {
   local dir path found=
-  if [[ -n $target && ! -e ~/$target ]]; then echo "Introuvable : ~/$target" >&2; exit 1; fi
+  if [[ -n $target && ! -e ~/$target ]]; then echo "Not found: ~/$target" >&2; exit 1; fi
   if [[ -f ~/$target ]]; then
-    if [[ -e home/$target ]]; then echo "Suivi : ~/$target"; else echo "Pas suivi : ~/$target"; fi
+    if [[ -e home/$target ]]; then echo "Tracked: ~/$target"; else echo "Not tracked: ~/$target"; fi
     return
   fi
 
@@ -58,64 +57,64 @@ check() {
       if [[ -e home/$path || $path == *.bak* || -d /etc/skel/$path ]]; then continue; fi
       if cmp -s "/etc/skel/$path" ~/"$path"; then continue; fi
       if [[ -d ~/$path ]]; then path+=/; fi
-      echo "Pas suivi : ~/$path"
+      echo "Not tracked: ~/$path"
       found=1
     done
   done < <(if [[ -n $target ]]; then echo "$target"; else files | xargs -d '\n' dirname | sort -u; fi)
-  if [[ -z $found ]]; then echo "Rien de nouveau."; fi
+  if [[ -z $found ]]; then echo "Nothing new."; fi
 }
 
 list() {
   local file
   while read -r file; do
-    if [[ ! -f ~/$file ]]; then echo "  absent   ~/$file"
+    if [[ ! -f ~/$file ]]; then echo "  missing  ~/$file"
     elif cmp -s <(clean "$file") "home/$file"; then echo "           ~/$file"
-    else echo "  modifié  ~/$file"; fi
+    else echo "  changed  ~/$file"; fi
   done < <(files)
 }
 
 add() {
   local file
-  if [[ ! -e ~/$target ]]; then echo "Introuvable : ~/$target" >&2; exit 1; fi
+  if [[ ! -e ~/$target ]]; then echo "Not found: ~/$target" >&2; exit 1; fi
   while read -r file; do
     mkdir -p "home/$(dirname "$file")"
     clean "$file" >"home/$file"
     if [[ $(head -c 2 "home/$file" | tr -d '\0') == '#!' ]]; then chmod +x "home/$file"; fi
-    echo "Suivi : ~/$file"
+    echo "Tracked: ~/$file"
   done < <(cd ~ && find "$target" -name .git -prune -o -type f -print | sort)
 }
 
 remove() {
-  if [[ ! -e home/$target ]]; then echo "Pas suivi : ~/$target" >&2; exit 1; fi
+  if [[ ! -e home/$target ]]; then echo "Not tracked: ~/$target" >&2; exit 1; fi
   rm -r "home/$target"
   find home -mindepth 1 -type d -empty -delete
-  echo "Plus suivi : ~/$target (l'original n'est pas touché)"
+  echo "No longer tracked: ~/$target (the original is untouched)"
 }
 
 save() {
   local file background theme url
   while read -r file; do
-    if [[ -f ~/$file ]]; then clean "$file" >"home/$file"; else echo "Absent ici, non mis à jour : ~/$file"; fi
+    if [[ -f ~/$file ]]; then clean "$file" >"home/$file"; else echo "Missing here, not updated: ~/$file"; fi
   done < <(files)
 
-  # Un fond d'écran fourni par le thème vient avec lui : seule une image de
-  # ~/Pictures est copiée, et s'ajoute aux précédentes.
+  # A wallpaper that ships with the theme comes with it: only an image from
+  # ~/Pictures is copied, next to the earlier ones.
   background=$(readlink ~/.local/state/omarchy/current/background || true)
   if [[ $background == ~/Pictures/* ]]; then background=${background#~/}; else background=; fi
   if [[ -n $background ]]; then install -Dm644 ~/"$background" "home/$background"; fi
-  printf 'theme=%s\ntransparence=%s\nfond=%s\n' \
-    "$(omarchy theme current)" "$(omarchy hyprland window transparency)" "$background" >apparence
+  printf 'theme=%s\ntransparency=%s\nbackground=%s\n' \
+    "$(omarchy theme current)" "$(omarchy hyprland window transparency)" "$background" >appearance
 
-  # Un thème additionnel s'ajoute aussi aux précédents, par son adresse.
+  # An extra theme also joins the earlier ones, by its address.
   theme=$(<~/.local/state/omarchy/current/theme.name)
   url=$(git -C ~/.config/omarchy/themes/"$theme" remote get-url origin 2>/dev/null || true)
   if [[ -n $url ]] && ! grep -qsxF "$theme $url" themes; then echo "$theme $url" >>themes; fi
 }
 
-# Copie home/ dans le dossier personnel et applique l'apparence. Les fichiers
-# remplacés sont gardés, et ce que Flea a écrit dans bindings.lua aussi.
+# Copies home/ into the home folder and applies the appearance. Replaced files are
+# kept, and so is what Flea wrote in bindings.lua.
 apply() {
-  local file flea mode backup name url theme transparence fond
+  local file flea mode backup name url theme transparency background
   backup=~/omarchy-config-backup/$(date +%Y%m%d-%H%M%S)
 
   while read -r file; do
@@ -128,32 +127,32 @@ apply() {
     if [[ -x home/$file ]]; then mode=755; else mode=644; fi
     install -Dm"$mode" "home/$file" ~/"$file"
     if [[ -n $flea ]]; then printf '\n%s\n' "$flea" >>~/"$file"; fi
-    echo "Mis en place : ~/$file"
+    echo "Installed: ~/$file"
   done < <(files)
 
   while read -r name url; do
     if [[ -d ~/.config/omarchy/themes/$name ]]; then continue; fi
-    omarchy theme install "$url" </dev/null || echo "Thème non installé : $url" >&2
+    omarchy theme install "$url" </dev/null || echo "Theme not installed: $url" >&2
   done <themes
 
-  theme=$(sed -n 's/^theme=//p' apparence)
-  transparence=$(sed -n 's/^transparence=//p' apparence)
-  fond=$(sed -n 's/^fond=//p' apparence)
+  theme=$(sed -n 's/^theme=//p' appearance)
+  transparency=$(sed -n 's/^transparency=//p' appearance)
+  background=$(sed -n 's/^background=//p' appearance)
   if [[ $(omarchy theme current) != "$theme" ]]; then
-    omarchy theme set "$theme" || echo "Thème non appliqué : $theme" >&2
+    omarchy theme set "$theme" || echo "Theme not applied: $theme" >&2
   fi
-  if [[ -n $fond ]]; then omarchy theme bg set ~/"$fond"; fi
-  omarchy hyprland window transparency "$transparence"
+  if [[ -n $background ]]; then omarchy theme bg set ~/"$background"; fi
+  omarchy hyprland window transparency "$transparency"
   hyprctl reload
   omarchy restart shell
-  if [[ -d $backup ]]; then echo "Les fichiers remplacés sont dans $backup"; fi
+  if [[ -d $backup ]]; then echo "The replaced files are in $backup"; fi
 }
 
 push() {
   local answer
   git fetch -q
   if (( $(git rev-list --count HEAD..@{upstream}) > 0 )); then
-    echo "GitHub a une version plus récente : lance d'abord « config pull »." >&2
+    echo "GitHub has a newer version: run 'config pull' first." >&2
     exit 1
   fi
 
@@ -162,25 +161,25 @@ push() {
   if ! git diff --cached --quiet; then
     git --no-pager diff --cached --stat
     git --no-pager diff --cached
-    read -rp "Envoyer ces changements sur GitHub ? Ils seront publics. [o/N] " answer
-    if [[ $answer != [oO]* ]]; then
+    read -rp "Send these changes to GitHub? They will be public. [y/N] " answer
+    if [[ $answer != [yY]* ]]; then
       git reset -q
-      echo "Rien n'a été envoyé."
+      echo "Nothing was sent."
       exit 0
     fi
-    git commit -qm "${1:-Réglages du $(date +%d/%m/%Y)}"
+    git commit -qm "${1:-Settings from $(date +%Y-%m-%d)}"
   elif (( $(git rev-list --count @{upstream}..HEAD) == 0 )); then
-    echo "Rien de nouveau à envoyer."
+    echo "Nothing new to send."
     exit 0
   fi
   git push -q
-  echo "Envoyé sur GitHub."
+  echo "Sent to GitHub."
 }
 
 pull() {
-  # Une copie faite par save mais pas envoyée bloquerait git : elle est refaite à
-  # chaque fois, et apply garde les réglages d'ici qu'il remplace.
-  git checkout -q -- home apparence themes
+  # A copy made by save but never sent would block git: it is remade every time, and
+  # apply keeps the local settings it replaces.
+  git checkout -q -- home appearance themes
   git pull -q --ff-only
   apply
 }
@@ -193,7 +192,7 @@ add_plugin() {
 install_all() {
   local zoom=~/Sources/hyprland-touchpad-zoom
 
-  # Applications et webapps fournies avec Omarchy.
+  # Apps and web apps that ship with Omarchy.
   [[ -e ~/.local/state/omarchy/preinstalls-removed ]] || omarchy-remove-preinstalls
   omarchy-pkg-drop tmux herdr
   rm -f ~/.local/share/applications/Herdr.desktop
@@ -203,10 +202,10 @@ install_all() {
   [[ -d $zoom ]] || git clone https://github.com/nsklaus/hyprland-touchpad-zoom "$zoom"
   make -C "$zoom"
 
-  # Pas de navigateur préchargé en arrière-plan.
+  # No browser preloaded in the background.
   systemctl --user mask omarchy-browser-prewarm.service
 
-  # Le nom court du filtre YouTube, utilisé dans les adresses de newsboat.
+  # The YouTube filter's short name, used in newsboat's feed addresses.
   mkdir -p ~/.local/bin
   ln -sfn ../../.config/newsboat/youtube-filter ~/.local/bin/ytf
 
@@ -222,5 +221,5 @@ case ${1:-} in
   check) check ;;
   add) add ;;
   remove) remove ;;
-  *) echo "Usage : config install | push [message] | pull | save | list | check [chemin] | add <chemin> | remove <chemin>" >&2; exit 1 ;;
+  *) echo "Usage: config install | push [message] | pull | save | list | check [path] | add <path> | remove <path>" >&2; exit 1 ;;
 esac

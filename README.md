@@ -1,75 +1,75 @@
 # omarchy-config
 
-La configuration de mon bureau [Omarchy](https://omarchy.org), pour la retrouver sur une
-machine où Omarchy vient d'être installé.
+My [Omarchy](https://omarchy.org) desktop configuration, to get it back on a machine where
+Omarchy has just been installed.
 
-## Installer
+## Install
 
 ```bash
 git clone https://github.com/nsklaus/omarchy-config ~/Sources/omarchy-config
 ~/Sources/omarchy-config/config install
 ```
 
-Le script :
+The script:
 
-1. propose d'enlever les applications et les webapps fournies avec Omarchy, et
-   désinstalle tmux et Herdr ;
-2. installe les plugins [omarchy-switcher](https://github.com/nsklaus/omarchy-switcher),
-   [hyprland-touchpad-zoom](https://github.com/nsklaus/hyprland-touchpad-zoom) et
-   [Removable Drives](https://github.com/Wian47/omarchy-removable-drives) ;
-3. copie les fichiers de `home/` dans le dossier personnel. Ceux qu'il remplace sont
-   gardés dans `~/omarchy-config-backup/` ;
-4. installe les thèmes additionnels listés dans `themes`, met le thème, le fond d'écran et
-   la transparence notés dans `apparence`, puis redémarre l'interface.
+1. offers to remove the apps and web apps that ship with Omarchy, and uninstalls tmux and
+   Herdr;
+2. installs the [omarchy-switcher](https://github.com/nsklaus/omarchy-switcher),
+   [hyprland-touchpad-zoom](https://github.com/nsklaus/hyprland-touchpad-zoom) and
+   [Removable Drives](https://github.com/Wian47/omarchy-removable-drives) plugins;
+3. copies the files in `home/` to the home folder. The ones it replaces are kept in
+   `~/omarchy-config-backup/`;
+4. installs the extra themes listed in `themes`, applies the theme, wallpaper and
+   transparency noted in `appearance`, then restarts the shell.
 
-## Ce qu'il y a dedans
+## What's inside
 
-- **Bureau** (`hypr/`) : raccourcis, focus au clic, glisser à trois doigts, zoom, bordures,
-  transparence. `monitors.lua` règle l'échelle d'un écran nommé `eDP-2` : à adapter à la
-  machine (`hyprctl monitors` donne le nom).
-- **Barre et menus** (`omarchy/`) : disposition, espacement réduit, pas de dock, ni écran
-  de veille ni verrouillage automatiques.
-- **Fonds d'écran** (`Pictures/backgrounds/`) et **thèmes** (`themes`) : ceux que j'utilise.
-- **Son** (`wireplumber/`) : volume de l'enceinte Bluetooth Marshall Acton II réglé par
-  l'ordinateur.
-- **Terminal** : `.bashrc`, sans les alias de tmux et Herdr.
-- **Programmes** : réglages de `mpv`, `lf` et `newsboat`, à installer soi-même. Les scripts, polices et
-  icônes de `mpv` viennent de leurs auteurs respectifs. Pour `newsboat`, un filtre enlève
-  les shorts et les vidéos pas encore disponibles des flux YouTube : dans `urls`, écrire
-  `filter:ytf:` devant l'adresse.
-- **Texte** : gras partout, taille 12 dans le terminal (foot).
+- **Desktop** (`hypr/`): shortcuts, click to focus, three-finger drag, zoom, borders,
+  transparency. `monitors.lua` sets the scale of a screen named `eDP-2`: adapt it to your
+  machine (`hyprctl monitors` gives the name).
+- **Bar and menus** (`omarchy/`): layout, tighter spacing, no dock, no automatic
+  screensaver or lock.
+- **Wallpapers** (`Pictures/backgrounds/`) and **themes** (`themes`): the ones I use.
+- **Sound** (`wireplumber/`): the computer sets the volume of the Marshall Acton II
+  Bluetooth speaker.
+- **Terminal**: `.bashrc`, without the tmux and Herdr aliases.
+- **Programs**: settings for `mpv`, `lf` and `newsboat`, which you install yourself. The
+  `mpv` scripts, fonts and icons come from their respective authors. For `newsboat`, a
+  filter removes shorts and videos that aren't available yet from YouTube feeds: in
+  `urls`, write `filter:ytf:` before the address.
+- **Text**: bold everywhere, size 12 in the terminal (foot).
 
-Ni programmes, ni données personnelles : seulement des réglages.
+No programs and no personal data: only settings. The comments in the settings files are in
+French.
 
-## Le script `config`
+## The `config` script
 
-Il se lance depuis le dépôt :
+Run it from the repository:
 
 ```bash
 cd ~/Sources/omarchy-config
 ./config push
 ```
 
-| Commande | Effet |
+| Command | Effect |
 |---|---|
-| `./config install` | met tout en place sur un Omarchy neuf |
-| `./config push [message]` | copie les réglages de cette machine, montre ce qui a changé, demande confirmation, puis envoie sur GitHub |
-| `./config pull` | récupère la version de GitHub et la met en place |
-| `./config list` | les fichiers suivis, et ceux qui ont changé |
-| `./config check [chemin]` | ce qui n'est pas suivi dans un dossier, ou dans tous les dossiers suivis |
-| `./config add <chemin>` | suit un fichier, ou tous ceux d'un dossier |
-| `./config remove <chemin>` | ne le suit plus, sans toucher à l'original |
-| `./config save` | copie dans le dépôt, sans rien envoyer |
+| `./config install` | sets everything up on a fresh Omarchy |
+| `./config push [message]` | copies this machine's settings, shows what changed, asks for confirmation, then sends it to GitHub |
+| `./config pull` | gets the version on GitHub and puts it in place |
+| `./config list` | the tracked files, and which ones changed |
+| `./config check [path]` | what isn't tracked in a folder, or in every tracked folder |
+| `./config add <path>` | tracks a file, or every file in a folder |
+| `./config remove <path>` | stops tracking it, leaving the original alone |
+| `./config save` | copies into the repository, sends nothing |
 
-Les chemins sont ceux des vrais fichiers, par exemple `~/.config/mpv`.
+Paths are those of the real files, for example `~/.config/mpv`.
 
-- `add` et `remove` partent au `push` suivant.
-- Le fond d'écran et le thème en cours s'ajoutent à chaque `push`, et y restent. Pour
-  retirer un fond : `remove`. Pour un thème : effacer sa ligne dans `themes`.
-- Un fichier créé plus tard dans un dossier suivi n'est pas ajouté tout seul : `check` le
-  montre.
-- `pull` remplace les réglages de la machine. Les anciens sont gardés dans
-  `~/omarchy-config-backup/`. Il n'installe pas les plugins, c'est `install` qui le fait.
-- Pour `push` depuis une autre machine, il faut d'abord se connecter avec `gh auth login`
-  et donner son nom et son adresse à git.
-- Un fichier retiré reste dans l'historique de GitHub s'il a déjà été envoyé.
+- `add` and `remove` go out with the next `push`.
+- The current wallpaper and theme are added on every `push`, and stay there. To take a
+  wallpaper out: `remove`. For a theme: delete its line in `themes`.
+- A file created later in a tracked folder isn't added on its own: `check` shows it.
+- `pull` replaces the machine's settings. The old ones are kept in
+  `~/omarchy-config-backup/`. It doesn't install the plugins; `install` does.
+- To `push` from another machine, first sign in with `gh auth login` and give git your name
+  and address.
+- A removed file stays in GitHub's history if it was already sent.
