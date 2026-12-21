@@ -50,6 +50,14 @@ machine, pour récupérer la dernière version :
 
 Les fichiers que `pull` remplace sont gardés dans `~/omarchy-config-backup/`.
 
-Seuls les fichiers déjà présents dans `home/` sont suivis, avec le thème, la transparence et
-le fond d'écran. Pour suivre un fichier de plus, l'y copier une première fois, au même
-chemin que dans le dossier personnel.
+## Choisir ce qui est suivi
+
+```bash
+config list                                # les fichiers suivis, et ceux qui ont changé
+config add ~/.config/hypr/autostart.lua    # suivre un fichier, ou tous ceux d'un dossier
+config remove ~/.config/kitty              # ne plus suivre, sans toucher à l'original
+```
+
+Le changement part au `config push` suivant. Un fichier créé plus tard dans un dossier suivi
+n'est pas ajouté tout seul : `list` et `push` le signalent, et `add` ou `remove` règle la
+question. Un fichier retiré reste dans l'historique de GitHub s'il a déjà été envoyé.

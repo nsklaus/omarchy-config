@@ -6,11 +6,24 @@
 #                           qui a changé et, après accord, l'envoie sur GitHub
 #   config pull             récupère la version de GitHub et la met en place ici
 #   config save             copie seulement, sans rien envoyer
+#   config list             montre les fichiers suivis et ceux qui ont changé ici
+#   config add <chemin>     suit un fichier, ou tous ceux d'un dossier
+#   config remove <chemin>  ne le suit plus, sans toucher à l'original
 #
-# Seuls les fichiers déjà présents dans home/ sont suivis, plus le thème, la
-# transparence et le fond d'écran, notés dans apparence.
+# Seuls les fichiers présents dans home/ sont suivis, plus le thème, la
+# transparence et le fond d'écran, notés dans apparence. Ce que remove a écarté
+# d'un dossier suivi est noté dans ignores, pour ne plus être signalé.
 
 set -euo pipefail
+shopt -s nullglob dotglob
+
+# Le chemin donné, relatif au dossier personnel. Lu avant de changer de dossier.
+target=
+if [[ ${1:-} == add || ${1:-} == remove ]]; then
+  target=$(realpath -ms -- "${2:?chemin manquant}")
+  if [[ $target != ~/?* ]]; then echo "Hors du dossier personnel : $target" >&2; exit 1; fi
+  target=${target#~/}
+fi
 cd "$(dirname "$(readlink -f "$0")")"
 
 FLEA='/^-- flea --.*: begin/,/^-- flea --.*: end/'
@@ -27,6 +40,64 @@ clean() {
     *) cat ~/"$1" ;;
   esac
 }
+
+# Ce qui se trouve dans un dossier suivi sans être suivi, sauf les fichiers
+# d'origine d'Omarchy, les copies .bak et ce que remove a écarté.
+untracked() {
+  local dir path
+  while read -r dir; do
+    for path in ~/"$dir"/*; do
+      path=${path#~/}
+      if [[ -e home/$path || $path == *.bak* || -d /etc/skel/$path ]]; then continue; fi
+      if cmp -s "/etc/skel/$path" ~/"$path" || grep -qxF -- "$path" ignores; then continue; fi
+      if [[ -d ~/$path ]]; then path+=/; fi
+      echo "  ~/$path"
+    done
+  done < <(files | xargs -d '\n' dirname | sort -u)
+}
+
+warn_untracked() {
+  local found
+  found=$(untracked)
+  if [[ -z $found ]]; then return; fi
+  printf 'Pas suivis, dans des dossiers suivis :\n%s\n' "$found"
+  echo "Pour chacun : « config add » pour le suivre, « config remove » pour ne plus le voir ici."
+}
+
+list() {
+  local file
+  while read -r file; do
+    if [[ ! -f ~/$file ]]; then echo "  absent   ~/$file"
+    elif cmp -s <(clean "$file") "home/$file"; then echo "           ~/$file"
+    else echo "  modifié  ~/$file"; fi
+  done < <(files)
+  warn_untracked
+}
+
+add() {
+  local file
+  if [[ ! -e ~/$target ]]; then echo "Introuvable : ~/$target" >&2; exit 1; fi
+  while read -r file; do
+    mkdir -p "home/$(dirname "$file")"
+    clean "$file" >"home/$file"
+    echo "Suivi : ~/$file"
+  done < <(cd ~ && find "$target" -name .git -prune -o -type f -print | sort)
+  forget_ignored
+}
+
+remove() {
+  if [[ -e home/$target ]]; then
+    rm -r "home/$target"
+    find home -mindepth 1 -type d -empty -delete
+  elif [[ ! -e ~/$target ]]; then
+    echo "Introuvable : ~/$target" >&2; exit 1
+  fi
+  forget_ignored
+  echo "$target" >>ignores
+  echo "Plus suivi : ~/$target (l'original n'est pas touché)"
+}
+
+forget_ignored() { sed -i "\\#^$(sed 's/[][\\.*^$#]/\\&/g' <<<"$target")\$#d" ignores; }
 
 save() {
   local file background old
@@ -83,7 +154,8 @@ push() {
   fi
 
   save
-  git add -A home apparence
+  warn_untracked
+  git add -A home apparence ignores
   if ! git diff --cached --quiet; then
     git --no-pager diff --cached --stat
     git --no-pager diff --cached
@@ -105,7 +177,7 @@ push() {
 pull() {
   # Une copie faite par save mais pas envoyée bloquerait git : elle est refaite à
   # chaque fois, et apply garde les réglages d'ici qu'il remplace.
-  git checkout -q -- home apparence
+  git checkout -q -- home apparence ignores
   git pull -q --ff-only
   apply
 }
@@ -137,5 +209,8 @@ case ${1:-} in
   push) push "${2:-}" ;;
   pull) pull ;;
   save) save; git status --short ;;
-  *) echo "Usage : config install | push [message] | pull | save" >&2; exit 1 ;;
+  list) list ;;
+  add) add ;;
+  remove) remove ;;
+  *) echo "Usage : config install | push [message] | pull | save | list | add <chemin> | remove <chemin>" >&2; exit 1 ;;
 esac
