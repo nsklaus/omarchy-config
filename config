@@ -182,6 +182,8 @@ install_all() {
 
   # Applications et webapps fournies avec Omarchy.
   [[ -e ~/.local/state/omarchy/preinstalls-removed ]] || omarchy-remove-preinstalls
+  omarchy-pkg-drop tmux herdr
+  rm -f ~/.local/share/applications/Herdr.desktop
 
   add_plugin io.github.nsklaus.switcher https://github.com/nsklaus/omarchy-switcher
   add_plugin wian47.removable-drives https://github.com/Wian47/omarchy-removable-drives.git

@@ -12,7 +12,8 @@ git clone https://github.com/nsklaus/omarchy-config ~/Sources/omarchy-config
 
 Le script :
 
-1. propose d'enlever les applications et les webapps fournies avec Omarchy ;
+1. propose d'enlever les applications et les webapps fournies avec Omarchy, et
+   désinstalle tmux et Herdr ;
 2. installe les plugins [omarchy-switcher](https://github.com/nsklaus/omarchy-switcher),
    [hyprland-touchpad-zoom](https://github.com/nsklaus/hyprland-touchpad-zoom) et
    [Removable Drives](https://github.com/Wian47/omarchy-removable-drives) ;
@@ -29,6 +30,7 @@ Le script :
 - **Barre et menus** (`omarchy/`) : disposition, espacement réduit, pas de dock, ni écran
   de veille ni verrouillage automatiques.
 - **Fond d'écran** : `Pictures/backgrounds/milkyway.jpg`.
+- **Terminal** : `.bashrc`, sans les alias de tmux et Herdr.
 - **Texte** : gras partout, taille 12 dans les terminaux.
 
 Ni programmes, ni données personnelles.
