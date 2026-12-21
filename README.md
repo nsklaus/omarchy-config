@@ -33,7 +33,7 @@ Le script :
 - **Terminal** : `.bashrc`, sans les alias de tmux et Herdr.
 - **Programmes** : réglages de `mpv` et `lf`, à installer soi-même. Les scripts, polices et
   icônes de `mpv` viennent de leurs auteurs respectifs.
-- **Texte** : gras partout, taille 12 dans les terminaux.
+- **Texte** : gras partout, taille 12 dans le terminal (foot).
 
 Ni programmes, ni données personnelles : seulement des réglages.
 
