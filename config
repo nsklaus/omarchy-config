@@ -1,13 +1,19 @@
 #!/bin/bash
 # Sauve et remet en place la configuration du bureau Omarchy.
 #
-#   config save       copie les réglages de cette machine dans le dépôt
-#   config install    les met en place sur une machine où Omarchy vient d'être installé
+#   config install          met tout en place sur un Omarchy qui vient d'être installé
+#   config push [message]   copie les réglages de cette machine dans le dépôt, montre ce
+#                           qui a changé et, après accord, l'envoie sur GitHub
+#   config pull             récupère la version de GitHub et la met en place ici
+#   config save             copie seulement, sans rien envoyer
 #
-# Seuls les fichiers déjà présents dans home/ sont suivis, rien d'autre n'est copié.
+# Seuls les fichiers déjà présents dans home/ sont suivis, plus le thème, la
+# transparence et le fond d'écran, notés dans apparence.
 
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
+
+FLEA='/^-- flea --.*: begin/,/^-- flea --.*: end/'
 
 files() { (cd home && find . -type f -printf '%P\n' | sort); }
 
@@ -15,7 +21,7 @@ files() { (cd home && find . -type f -printf '%P\n' | sort); }
 # qu'Omarchy y ajoute lui-même.
 clean() {
   case $1 in
-    */bindings.lua) sed '/^-- flea --.*: begin/,/^-- flea --.*: end/d' ~/"$1" | cat -s ;;
+    */bindings.lua) printf '%s\n' "$(sed "${FLEA}d" ~/"$1" | cat -s)" ;;
     */shell.json) jq 'del(.dock.pinned)' ~/"$1" ;;
     */gtk.css) sed '/omarchy-glass begin/,/omarchy-glass end/d' ~/"$1" ;;
     *) cat ~/"$1" ;;
@@ -23,11 +29,85 @@ clean() {
 }
 
 save() {
-  local file
+  local file background old
   while read -r file; do
     if [[ -f ~/$file ]]; then clean "$file" >"home/$file"; else echo "Absent ici, non mis à jour : ~/$file"; fi
   done < <(files)
-  git status --short
+
+  # Un fond d'écran fourni par le thème vient avec lui : seule une image de
+  # ~/Pictures est copiée, à la place de la précédente.
+  background=$(readlink ~/.local/state/omarchy/current/background || true)
+  if [[ $background == ~/Pictures/* ]]; then background=${background#~/}; else background=; fi
+  old=$(sed -n 's/^fond=//p' apparence 2>/dev/null || true)
+  if [[ -n $old && $old != "$background" ]]; then rm -f "home/$old"; fi
+  if [[ -n $background ]]; then install -Dm644 ~/"$background" "home/$background"; fi
+  printf 'theme=%s\ntransparence=%s\nfond=%s\n' \
+    "$(omarchy theme current)" "$(omarchy hyprland window transparency)" "$background" >apparence
+}
+
+# Copie home/ dans le dossier personnel et applique l'apparence. Les fichiers
+# remplacés sont gardés, et ce que Flea a écrit dans bindings.lua aussi.
+apply() {
+  local file flea backup theme transparence fond
+  backup=~/omarchy-config-backup/$(date +%Y%m%d-%H%M%S)
+
+  while read -r file; do
+    flea=
+    if [[ -f ~/$file ]]; then
+      if cmp -s <(clean "$file") "home/$file"; then continue; fi
+      install -Dm644 ~/"$file" "$backup/$file"
+      if [[ $file == */bindings.lua ]]; then flea=$(sed -n "${FLEA}p" ~/"$file"); fi
+    fi
+    install -Dm644 "home/$file" ~/"$file"
+    if [[ -n $flea ]]; then printf '\n%s\n' "$flea" >>~/"$file"; fi
+    echo "Mis en place : ~/$file"
+  done < <(files)
+
+  theme=$(sed -n 's/^theme=//p' apparence)
+  transparence=$(sed -n 's/^transparence=//p' apparence)
+  fond=$(sed -n 's/^fond=//p' apparence)
+  if [[ $(omarchy theme current) != "$theme" ]]; then omarchy theme set "$theme"; fi
+  if [[ -n $fond ]]; then omarchy theme bg set ~/"$fond"; fi
+  omarchy hyprland window transparency "$transparence"
+  hyprctl reload
+  omarchy restart shell
+  if [[ -d $backup ]]; then echo "Les fichiers remplacés sont dans $backup"; fi
+}
+
+push() {
+  local answer
+  git fetch -q
+  if (( $(git rev-list --count HEAD..@{upstream}) > 0 )); then
+    echo "GitHub a une version plus récente : lance d'abord « config pull »." >&2
+    exit 1
+  fi
+
+  save
+  git add -A home apparence
+  if ! git diff --cached --quiet; then
+    git --no-pager diff --cached --stat
+    git --no-pager diff --cached
+    read -rp "Envoyer ces changements sur GitHub ? Ils seront publics. [o/N] " answer
+    if [[ $answer != [oO]* ]]; then
+      git reset -q
+      echo "Rien n'a été envoyé."
+      exit 0
+    fi
+    git commit -qm "${1:-Réglages du $(date +%d/%m/%Y)}"
+  elif (( $(git rev-list --count @{upstream}..HEAD) == 0 )); then
+    echo "Rien de nouveau à envoyer."
+    exit 0
+  fi
+  git push -q
+  echo "Envoyé sur GitHub."
+}
+
+pull() {
+  # Une copie faite par save mais pas envoyée bloquerait git : elle est refaite à
+  # chaque fois, et apply garde les réglages d'ici qu'il remplace.
+  git checkout -q -- home apparence
+  git pull -q --ff-only
+  apply
 }
 
 add_plugin() {
@@ -36,8 +116,7 @@ add_plugin() {
 }
 
 install_all() {
-  local file backup zoom=~/Sources/hyprland-touchpad-zoom
-  backup=~/omarchy-config-backup/$(date +%Y%m%d-%H%M%S)
+  local zoom=~/Sources/hyprland-touchpad-zoom
 
   # Applications et webapps fournies avec Omarchy.
   [[ -e ~/.local/state/omarchy/preinstalls-removed ]] || omarchy-remove-preinstalls
@@ -47,24 +126,16 @@ install_all() {
   [[ -d $zoom ]] || git clone https://github.com/nsklaus/hyprland-touchpad-zoom "$zoom"
   make -C "$zoom"
 
-  while read -r file; do
-    if [[ -f ~/$file ]]; then install -Dm644 ~/"$file" "$backup/$file"; fi
-    install -Dm644 "home/$file" ~/"$file"
-  done < <(files)
-
   # Pas de navigateur préchargé en arrière-plan.
   systemctl --user mask omarchy-browser-prewarm.service
 
-  omarchy theme set Catppuccin
-  omarchy theme bg set ~/Pictures/backgrounds/milkyway.jpg
-  omarchy hyprland window transparency glassy
-  hyprctl reload
-  omarchy restart shell
-  echo "Terminé. Les fichiers remplacés sont dans $backup"
+  apply
 }
 
 case ${1:-} in
-  save) save ;;
   install) install_all ;;
-  *) echo "Usage : config save | install" >&2; exit 1 ;;
+  push) push "${2:-}" ;;
+  pull) pull ;;
+  save) save; git status --short ;;
+  *) echo "Usage : config install | push [message] | pull | save" >&2; exit 1 ;;
 esac

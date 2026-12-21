@@ -85,4 +85,3 @@ if plugin_file then
   plugin_file:close()
   hl.plugin.load(touchpad_zoom)
 end
-

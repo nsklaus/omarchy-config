@@ -33,15 +33,23 @@ Le script :
 
 Ni programmes, ni données personnelles.
 
-## Sauver un changement
+## Garder à jour
+
+Après un changement sur cette machine :
 
 ```bash
-cd ~/Sources/omarchy-config
-./config save
-git diff
-git commit -am "Ce qui a changé"
-git push
+~/Sources/omarchy-config/config push
 ```
 
-Seuls les fichiers déjà présents dans `home/` sont suivis. Pour en ajouter un, l'y copier
-une première fois, au même chemin que dans le dossier personnel, puis `git add`.
+Il montre ce qui a changé, demande confirmation, puis l'envoie sur GitHub. Sur une autre
+machine, pour récupérer la dernière version :
+
+```bash
+~/Sources/omarchy-config/config pull
+```
+
+Les fichiers que `pull` remplace sont gardés dans `~/omarchy-config-backup/`.
+
+Seuls les fichiers déjà présents dans `home/` sont suivis, avec le thème, la transparence et
+le fond d'écran. Pour suivre un fichier de plus, l'y copier une première fois, au même
+chemin que dans le dossier personnel.
