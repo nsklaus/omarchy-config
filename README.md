@@ -22,26 +22,6 @@ The script:
 4. installs the extra themes listed in `themes`, applies the theme, wallpaper and
    transparency noted in `appearance`, then restarts the shell.
 
-## What's inside
-
-- **Desktop** (`hypr/`): shortcuts, click to focus, three-finger drag, zoom, borders,
-  transparency. `monitors.lua` sets the scale of a screen named `eDP-2`: adapt it to your
-  machine (`hyprctl monitors` gives the name).
-- **Bar and menus** (`omarchy/`): layout, tighter spacing, no dock, no automatic
-  screensaver or lock.
-- **Wallpapers** (`Pictures/backgrounds/`) and **themes** (`themes`): the ones I use.
-- **Sound** (`wireplumber/`): the computer sets the volume of the Marshall Acton II
-  Bluetooth speaker.
-- **Terminal**: `.bashrc`, without the tmux and Herdr aliases.
-- **Programs**: settings for `mpv`, `lf` and `newsboat`, which you install yourself. The
-  `mpv` scripts, fonts and icons come from their respective authors. For `newsboat`, a
-  filter removes shorts and videos that aren't available yet from YouTube feeds: in
-  `urls`, write `filter:ytf:` before the address.
-- **Text**: bold everywhere, size 12 in the terminal (foot).
-
-No programs and no personal data: only settings. The comments in the settings files are in
-French.
-
 ## The `config` script
 
 Run it from the repository:
