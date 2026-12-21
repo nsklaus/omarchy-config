@@ -18,7 +18,8 @@ Le script :
    [Removable Drives](https://github.com/Wian47/omarchy-removable-drives) ;
 3. copie les fichiers de `home/` dans le dossier personnel. Ceux qu'il remplace sont
    gardés dans `~/omarchy-config-backup/` ;
-4. met le thème Catppuccin et la transparence « glassy », puis redémarre l'interface.
+4. met le thème Catppuccin, le fond d'écran et la transparence « glassy », puis redémarre
+   l'interface.
 
 ## Ce qu'il y a dedans
 
@@ -27,6 +28,7 @@ Le script :
   machine (`hyprctl monitors` donne le nom).
 - **Barre et menus** (`omarchy/`) : disposition, espacement réduit, pas de dock, ni écran
   de veille ni verrouillage automatiques.
+- **Fond d'écran** : `Pictures/backgrounds/milkyway.jpg`.
 - **Texte** : gras partout, taille 12 dans les terminaux.
 
 Ni programmes, ni données personnelles.

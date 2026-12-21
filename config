@@ -56,6 +56,7 @@ install_all() {
   systemctl --user mask omarchy-browser-prewarm.service
 
   omarchy theme set Catppuccin
+  omarchy theme bg set ~/Pictures/backgrounds/milkyway.jpg
   omarchy hyprland window transparency glassy
   hyprctl reload
   omarchy restart shell
