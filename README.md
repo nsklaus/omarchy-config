@@ -31,9 +31,11 @@ Le script :
   de veille ni verrouillage automatiques.
 - **Fond d'écran** : `Pictures/backgrounds/milkyway.jpg`.
 - **Terminal** : `.bashrc`, sans les alias de tmux et Herdr.
+- **Programmes** : réglages de `mpv` et `lf`, à installer soi-même. Les scripts, polices et
+  icônes de `mpv` viennent de leurs auteurs respectifs.
 - **Texte** : gras partout, taille 12 dans les terminaux.
 
-Ni programmes, ni données personnelles.
+Ni programmes, ni données personnelles : seulement des réglages.
 
 ## Garder à jour
 
