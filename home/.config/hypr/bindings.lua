@@ -40,6 +40,9 @@ hl.unbind("SUPER + SHIFT + M")
 -- Super + Tab (remplace « espace de travail suivant ») : sous-menu Windows, ajouté par omarchy-switcher.
 o.rebind("SUPER + TAB", "Windows", { menu = "omarchy-switcher" })
 
+-- Super + Alt + Espace : Apps dans le menu, pas la grille du dock, qui est désactivé.
+o.rebind("SUPER + ALT + SPACE", "Apps", { menu = "apps" })
+
 -- Inutiles : Super + chiffre suffit pour changer d'espace de travail.
 hl.unbind("SUPER + SHIFT + TAB")
 hl.unbind("SUPER + CTRL + TAB")
