@@ -37,32 +37,33 @@ Le script :
 
 Ni programmes, ni données personnelles : seulement des réglages.
 
-## Garder à jour
+## Le script `config`
 
-Après un changement sur cette machine :
-
-```bash
-~/Sources/omarchy-config/config push
-```
-
-Il montre ce qui a changé, demande confirmation, puis l'envoie sur GitHub. Sur une autre
-machine, pour récupérer la dernière version :
+Il se lance depuis le dépôt :
 
 ```bash
-~/Sources/omarchy-config/config pull
+cd ~/Sources/omarchy-config
+./config push
 ```
 
-Les fichiers que `pull` remplace sont gardés dans `~/omarchy-config-backup/`.
+| Commande | Effet |
+|---|---|
+| `./config install` | met tout en place sur un Omarchy neuf |
+| `./config push [message]` | copie les réglages de cette machine, montre ce qui a changé, demande confirmation, puis envoie sur GitHub |
+| `./config pull` | récupère la version de GitHub et la met en place |
+| `./config list` | les fichiers suivis, et ceux qui ont changé |
+| `./config check [chemin]` | ce qui n'est pas suivi dans un dossier, ou dans tous les dossiers suivis |
+| `./config add <chemin>` | suit un fichier, ou tous ceux d'un dossier |
+| `./config remove <chemin>` | ne le suit plus, sans toucher à l'original |
+| `./config save` | copie dans le dépôt, sans rien envoyer |
 
-## Choisir ce qui est suivi
+Les chemins sont ceux des vrais fichiers, par exemple `~/.config/mpv`.
 
-```bash
-config list                                # les fichiers suivis, et ceux qui ont changé
-config check ~/.config/hypr                 # ce qui n'est pas suivi dans un dossier
-config add ~/.config/hypr/autostart.lua    # suivre un fichier, ou tous ceux d'un dossier
-config remove ~/.config/kitty              # ne plus suivre, sans toucher à l'original
-```
-
-Le changement part au `config push` suivant. Un fichier créé plus tard dans un dossier suivi
-n'est pas ajouté tout seul : `config check`, sans chemin, regarde dans tous les dossiers
-suivis. Un fichier retiré reste dans l'historique de GitHub s'il a déjà été envoyé.
+- `add` et `remove` partent au `push` suivant.
+- Un fichier créé plus tard dans un dossier suivi n'est pas ajouté tout seul : `check` le
+  montre.
+- `pull` remplace les réglages de la machine. Les anciens sont gardés dans
+  `~/omarchy-config-backup/`. Il n'installe pas les plugins, c'est `install` qui le fait.
+- Pour `push` depuis une autre machine, il faut d'abord se connecter avec `gh auth login`
+  et donner son nom et son adresse à git.
+- Un fichier retiré reste dans l'historique de GitHub s'il a déjà été envoyé.

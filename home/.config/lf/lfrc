@@ -105,7 +105,7 @@ cmd open ${{
     shopt -s nocasematch  # Enable case-insensitive matching
     case $f in
         *.mp4|*.mp3|*.avi|*.mkv|*.m4a|*.ogg) mpv $fx >/dev/null 2>&1 & ;;
-        *.png|*.jpg|*.jpeg|*.gif|*.webp|*.svg) imv-dir $fx >/dev/null 2>&1 & ;;
+        *.png|*.jpg|*.jpeg|*.gif|*.webp|*.svg) omaview $fx >/dev/null 2>&1 & ;;
     esac
     shopt -u nocasematch  # Disable case-insensitive matching
 }}
