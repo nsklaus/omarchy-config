@@ -7,19 +7,20 @@
 #   config pull             récupère la version de GitHub et la met en place ici
 #   config save             copie seulement, sans rien envoyer
 #   config list             montre les fichiers suivis et ceux qui ont changé ici
+#   config check [chemin]   montre ce qui n'est pas suivi dans un dossier, ou dans tous
+#                           les dossiers suivis
 #   config add <chemin>     suit un fichier, ou tous ceux d'un dossier
 #   config remove <chemin>  ne le suit plus, sans toucher à l'original
 #
 # Seuls les fichiers présents dans home/ sont suivis, plus le thème, la
-# transparence et le fond d'écran, notés dans apparence. Ce que remove a écarté
-# d'un dossier suivi est noté dans ignores, pour ne plus être signalé.
+# transparence et le fond d'écran, notés dans apparence.
 
 set -euo pipefail
 shopt -s nullglob dotglob
 
 # Le chemin donné, relatif au dossier personnel. Lu avant de changer de dossier.
 target=
-if [[ ${1:-} == add || ${1:-} == remove ]]; then
+if [[ ${1:-} == add || ${1:-} == remove || ( ${1:-} == check && -n ${2:-} ) ]]; then
   target=$(realpath -ms -- "${2:?chemin manquant}")
   if [[ $target != ~/?* ]]; then echo "Hors du dossier personnel : $target" >&2; exit 1; fi
   target=${target#~/}
@@ -41,27 +42,26 @@ clean() {
   esac
 }
 
-# Ce qui se trouve dans un dossier suivi sans être suivi, sauf les fichiers
-# d'origine d'Omarchy, les copies .bak et ce que remove a écarté.
-untracked() {
-  local dir path
+# Les fichiers d'origine d'Omarchy et les copies .bak ne sont pas signalés.
+check() {
+  local dir path found=
+  if [[ -n $target && ! -e ~/$target ]]; then echo "Introuvable : ~/$target" >&2; exit 1; fi
+  if [[ -f ~/$target ]]; then
+    if [[ -e home/$target ]]; then echo "Suivi : ~/$target"; else echo "Pas suivi : ~/$target"; fi
+    return
+  fi
+
   while read -r dir; do
     for path in ~/"$dir"/*; do
       path=${path#~/}
       if [[ -e home/$path || $path == *.bak* || -d /etc/skel/$path ]]; then continue; fi
-      if cmp -s "/etc/skel/$path" ~/"$path" || grep -qxF -- "$path" ignores; then continue; fi
+      if cmp -s "/etc/skel/$path" ~/"$path"; then continue; fi
       if [[ -d ~/$path ]]; then path+=/; fi
-      echo "  ~/$path"
+      echo "Pas suivi : ~/$path"
+      found=1
     done
-  done < <(files | xargs -d '\n' dirname | sort -u)
-}
-
-warn_untracked() {
-  local found
-  found=$(untracked)
-  if [[ -z $found ]]; then return; fi
-  printf 'Pas suivis, dans des dossiers suivis :\n%s\n' "$found"
-  echo "Pour chacun : « config add » pour le suivre, « config remove » pour ne plus le voir ici."
+  done < <(if [[ -n $target ]]; then echo "$target"; else files | xargs -d '\n' dirname | sort -u; fi)
+  if [[ -z $found ]]; then echo "Rien de nouveau."; fi
 }
 
 list() {
@@ -71,7 +71,6 @@ list() {
     elif cmp -s <(clean "$file") "home/$file"; then echo "           ~/$file"
     else echo "  modifié  ~/$file"; fi
   done < <(files)
-  warn_untracked
 }
 
 add() {
@@ -82,22 +81,14 @@ add() {
     clean "$file" >"home/$file"
     echo "Suivi : ~/$file"
   done < <(cd ~ && find "$target" -name .git -prune -o -type f -print | sort)
-  forget_ignored
 }
 
 remove() {
-  if [[ -e home/$target ]]; then
-    rm -r "home/$target"
-    find home -mindepth 1 -type d -empty -delete
-  elif [[ ! -e ~/$target ]]; then
-    echo "Introuvable : ~/$target" >&2; exit 1
-  fi
-  forget_ignored
-  echo "$target" >>ignores
+  if [[ ! -e home/$target ]]; then echo "Pas suivi : ~/$target" >&2; exit 1; fi
+  rm -r "home/$target"
+  find home -mindepth 1 -type d -empty -delete
   echo "Plus suivi : ~/$target (l'original n'est pas touché)"
 }
-
-forget_ignored() { sed -i "\\#^$(sed 's/[][\\.*^$#]/\\&/g' <<<"$target")\$#d" ignores; }
 
 save() {
   local file background old
@@ -154,8 +145,7 @@ push() {
   fi
 
   save
-  warn_untracked
-  git add -A home apparence ignores
+  git add -A home apparence
   if ! git diff --cached --quiet; then
     git --no-pager diff --cached --stat
     git --no-pager diff --cached
@@ -177,7 +167,7 @@ push() {
 pull() {
   # Une copie faite par save mais pas envoyée bloquerait git : elle est refaite à
   # chaque fois, et apply garde les réglages d'ici qu'il remplace.
-  git checkout -q -- home apparence ignores
+  git checkout -q -- home apparence
   git pull -q --ff-only
   apply
 }
@@ -210,7 +200,8 @@ case ${1:-} in
   pull) pull ;;
   save) save; git status --short ;;
   list) list ;;
+  check) check ;;
   add) add ;;
   remove) remove ;;
-  *) echo "Usage : config install | push [message] | pull | save | list | add <chemin> | remove <chemin>" >&2; exit 1 ;;
+  *) echo "Usage : config install | push [message] | pull | save | list | check [chemin] | add <chemin> | remove <chemin>" >&2; exit 1 ;;
 esac
