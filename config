@@ -1,0 +1,69 @@
+#!/bin/bash
+# Sauve et remet en place la configuration du bureau Omarchy.
+#
+#   config save       copie les réglages de cette machine dans le dépôt
+#   config install    les met en place sur une machine où Omarchy vient d'être installé
+#
+# Seuls les fichiers déjà présents dans home/ sont suivis, rien d'autre n'est copié.
+
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+files() { (cd home && find . -type f -printf '%P\n' | sort); }
+
+# Le contenu d'un fichier, sans ce qui dépend des programmes installés ou ce
+# qu'Omarchy y ajoute lui-même.
+clean() {
+  case $1 in
+    */bindings.lua) sed '/^-- flea --.*: begin/,/^-- flea --.*: end/d' ~/"$1" | cat -s ;;
+    */shell.json) jq 'del(.dock.pinned)' ~/"$1" ;;
+    */gtk.css) sed '/omarchy-glass begin/,/omarchy-glass end/d' ~/"$1" ;;
+    *) cat ~/"$1" ;;
+  esac
+}
+
+save() {
+  local file
+  while read -r file; do
+    if [[ -f ~/$file ]]; then clean "$file" >"home/$file"; else echo "Absent ici, non mis à jour : ~/$file"; fi
+  done < <(files)
+  git status --short
+}
+
+add_plugin() {
+  [[ -e ~/.config/omarchy/plugins/$1 ]] || omarchy plugin add "$2" --yes
+  omarchy plugin enable "$1"
+}
+
+install_all() {
+  local file backup zoom=~/Sources/hyprland-touchpad-zoom
+  backup=~/omarchy-config-backup/$(date +%Y%m%d-%H%M%S)
+
+  # Applications et webapps fournies avec Omarchy.
+  [[ -e ~/.local/state/omarchy/preinstalls-removed ]] || omarchy-remove-preinstalls
+
+  add_plugin io.github.nsklaus.switcher https://github.com/nsklaus/omarchy-switcher
+  add_plugin wian47.removable-drives https://github.com/Wian47/omarchy-removable-drives.git
+  [[ -d $zoom ]] || git clone https://github.com/nsklaus/hyprland-touchpad-zoom "$zoom"
+  make -C "$zoom"
+
+  while read -r file; do
+    if [[ -f ~/$file ]]; then install -Dm644 ~/"$file" "$backup/$file"; fi
+    install -Dm644 "home/$file" ~/"$file"
+  done < <(files)
+
+  # Pas de navigateur préchargé en arrière-plan.
+  systemctl --user mask omarchy-browser-prewarm.service
+
+  omarchy theme set Catppuccin
+  omarchy hyprland window transparency glassy
+  hyprctl reload
+  omarchy restart shell
+  echo "Terminé. Les fichiers remplacés sont dans $backup"
+}
+
+case ${1:-} in
+  save) save ;;
+  install) install_all ;;
+  *) echo "Usage : config save | install" >&2; exit 1 ;;
+esac

@@ -1,0 +1,6 @@
+[font]
+base-size = 16
+
+[spacing]
+# Shell plus dense : marges et espacements (barre, menus, panneaux) à 70 %.
+scale = 0.7

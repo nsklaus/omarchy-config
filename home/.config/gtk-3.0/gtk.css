@@ -1,0 +1,4 @@
+/* Texte en gras partout (lisibilité) */
+* {
+  font-weight: bold;
+}
