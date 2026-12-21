@@ -76,3 +76,6 @@ hl.config({
 --   },
 -- })
 
+
+-- Omaview s'ouvre comme une fenêtre normale, pas flottante.
+o.window("omaview", { float = false })
