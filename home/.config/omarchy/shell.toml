@@ -4,3 +4,11 @@ base-size = 16
 [spacing]
 # Shell plus dense : marges et espacements (barre, menus, panneaux) à 70 %.
 scale = 0.7
+
+[menu]
+# Même bord que la fenêtre sélectionnée (hypr/looknfeel.lua).
+border = "#007aff"
+border-alpha = 1.0
+border-width = 4
+# Sans cette ligne, la ligne sélectionnée hériterait des 4 px et son contenu se décalerait.
+selected-border-width = 1

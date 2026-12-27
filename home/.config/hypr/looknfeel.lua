@@ -6,17 +6,16 @@
 -- o.transparent_window("my-app", "0.9 0.85") -- Custom active/inactive opacity.
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#general
-hl.config({
-  general = {
+-- hl.config({
+--   general = {
 --     -- No gaps between windows or borders.
 --     gaps_in = 0,
 --     gaps_out = 0,
-    border_size = 4,
 --
 --     -- Change to niri-like side-scrolling layout.
 --     layout = "scrolling",
-  },
-})
+--   },
+-- })
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#decoration
 -- hl.config({
@@ -76,6 +75,7 @@ hl.config({
 --   },
 -- })
 
+-- Bord des fenêtres. Le menu a le même : section [menu] de omarchy/shell.toml.
 hl.config({
   general = {
     border_size = 4,
